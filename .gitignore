@@ -12,6 +12,7 @@ dist
 dist-stable
 dist-ssr
 cloudflared
+.vercel
 *.local
 
 # Editor directories and files
