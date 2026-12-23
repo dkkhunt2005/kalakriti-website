@@ -6,6 +6,7 @@ import { DisciplineMarquee } from "./components/DisciplineMarquee";
 import { Vision } from "./components/Vision";
 import { Services } from "./components/Services";
 import { Portfolio } from "./components/Portfolio";
+import { OurClients } from "./components/OurClients";
 import { Process } from "./components/Process";
 import { BrandTransformationCTA } from "./components/BrandTransformationCTA";
 import { Contact } from "./components/Contact";
@@ -41,14 +42,37 @@ export default function App() {
   }, [isDark]);
 
   useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+
     if (loading) {
-      document.body.style.overflow = "hidden";
+      html.style.overflow = "hidden";
+      html.style.overscrollBehavior = "none";
+      body.style.overflow = "hidden";
+      body.style.overscrollBehavior = "none";
+      body.style.position = "fixed";
+      body.style.inset = "0";
+      body.style.width = "100%";
       window.scrollTo(0, 0);
     } else {
-      document.body.style.overflow = "unset";
+      html.style.overflow = "";
+      html.style.overscrollBehavior = "";
+      body.style.overflow = "";
+      body.style.overscrollBehavior = "";
+      body.style.position = "";
+      body.style.inset = "";
+      body.style.width = "";
+      window.scrollTo(0, 0);
     }
+
     return () => {
-      document.body.style.overflow = "unset";
+      html.style.overflow = "";
+      html.style.overscrollBehavior = "";
+      body.style.overflow = "";
+      body.style.overscrollBehavior = "";
+      body.style.position = "";
+      body.style.inset = "";
+      body.style.width = "";
     };
   }, [loading]);
 
@@ -65,13 +89,18 @@ export default function App() {
     <>
       {loading && <Preloader onComplete={() => setLoading(false)} />}
       <div
-        className="min-h-screen relative transition-colors duration-300 selection:bg-[#C3E41D] selection:text-black"
+        aria-hidden={loading ? true : undefined}
+        className={
+          loading
+            ? "fixed inset-0 h-[100dvh] overflow-hidden opacity-0 pointer-events-none select-none"
+            : "min-h-screen relative transition-colors duration-300 selection:bg-[#C3E41D] selection:text-black"
+        }
         style={{
           backgroundColor: isDark ? "#050608" : "#fbfbfb",
           color: isDark ? "#ffffff" : "#0d0e12",
         }}
       >
-        <ScrollZoomBackground isDark={isDark} />
+        {!loading && <ScrollZoomBackground isDark={isDark} />}
         <Navbar isDark={isDark} toggleTheme={toggleTheme} />
         <main className="relative z-10">
           <Hero isDark={isDark} />
@@ -79,6 +108,7 @@ export default function App() {
           <Vision isDark={isDark} />
           <Services isDark={isDark} />
           <Portfolio isDark={isDark} />
+          <OurClients isDark={isDark} />
           <Process isDark={isDark} />
           <BrandTransformationCTA isDark={isDark} />
           <Contact

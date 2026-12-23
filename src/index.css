@@ -243,20 +243,6 @@
   }
 }
 
-@keyframes mobileHeroSweep {
-  0%, 55%, 100% {
-    opacity: 0;
-    transform: translateY(-120%);
-  }
-  65% {
-    opacity: 0.75;
-  }
-  85% {
-    opacity: 0;
-    transform: translateY(220%);
-  }
-}
-
 @media (hover: none) {
   .mobile-nav-shutter-top {
     animation: mobileShutterTop 6s ease-in-out infinite;
@@ -267,16 +253,12 @@
   .mobile-nav-laser {
     animation: mobileShutterLaser 6s ease-in-out infinite;
   }
-  .mobile-hero-sweep {
-    animation: mobileHeroSweep 5.5s ease-in-out infinite;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mobile-nav-shutter-top,
   .mobile-nav-shutter-bottom,
-  .mobile-nav-laser,
-  .mobile-hero-sweep {
+  .mobile-nav-laser {
     animation: none !important;
   }
 }

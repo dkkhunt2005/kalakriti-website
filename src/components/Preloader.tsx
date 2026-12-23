@@ -11,13 +11,13 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
   const [isWarping, setIsWarping] = useState(false);
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
 
-  // 3D Tilt State
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isWarpingRef = useRef(false);
+  const targetTiltRef = useRef({ x: 0, y: 0 });
+  const currentTiltRef = useRef({ x: 0, y: 0 });
 
-  // Status text derived directly from progress (no cascading re-render)
   const statusText =
     progress < 25
       ? "INITIALIZING 3D REALM..."
@@ -44,52 +44,52 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
     return () => clearInterval(interval);
   }, []);
 
-  // Clean and direct Enter Transition (no second loader delay)
+  // Clean and direct Enter Transition
   const handleEnter = () => {
-    if (isWarping) return;
+    if (isWarpingRef.current) return;
+    isWarpingRef.current = true;
     setIsWarping(true);
     setTimeout(() => {
       onComplete();
-    }, 200);
+    }, 220);
   };
 
-  // 3D Interactive Mouse Movement
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (isWarping) return;
-    const { innerWidth, innerHeight } = window;
-    const x = (e.clientX / innerWidth - 0.5) * 36;
-    const y = (e.clientY / innerHeight - 0.5) * -36;
-    setTilt({ x: y, y: x });
+  // Smooth zero-re-render 3D pointer tilt (Desktop mouse & Mobile finger spin)
+  const updateTargetTilt = (clientX: number, clientY: number, maxDeg: number) => {
+    if (isWarpingRef.current) return;
+    const width = window.innerWidth || 1;
+    const height = window.innerHeight || 1;
+    const rotY = (clientX / width - 0.5) * maxDeg;
+    const rotX = (clientY / height - 0.5) * -maxDeg;
+    targetTiltRef.current.x = rotX;
+    targetTiltRef.current.y = rotY;
   };
 
-  // 3D Touch Movement for Mobile
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (isWarping) return;
-    if (e.touches.length > 0) {
-      const touch = e.touches[0];
-      const { innerWidth, innerHeight } = window;
-      const x = (touch.clientX / innerWidth - 0.5) * 30;
-      const y = (touch.clientY / innerHeight - 0.5) * -30;
-      setTilt({ x: y, y: x });
-    }
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const maxDeg = e.pointerType === "mouse" ? 32 : 38;
+    updateTargetTilt(e.clientX, e.clientY, maxDeg);
   };
 
-  // Interactive Click Shockwave Ripples
-  const handleClick = (e: React.MouseEvent) => {
-    if (isWarping) return;
+  const handlePointerLeave = () => {
+    targetTiltRef.current.x = 0;
+    targetTiltRef.current.y = 0;
+  };
+
+  const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isWarpingRef.current) return;
     const newRipple = {
       id: Date.now(),
       x: e.clientX,
       y: e.clientY,
     };
-    setRipples((prev) => [...prev.slice(-4), newRipple]);
+    setRipples((prev) => [...prev.slice(-3), newRipple]);
   };
 
-  // 3D Floating Particle Constellation Canvas
+  // Combined 60fps Particle Canvas + GPU-composited 3D Stage Inertia Loop (Zero React re-renders on spin)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
     let animationFrameId: number;
@@ -101,36 +101,47 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
     };
-    window.addEventListener("resize", handleResize);
+    window.addEventListener("resize", handleResize, { passive: true });
 
-    const particleCount = Math.min(Math.floor((width * height) / 14000), 75);
+    const isNarrowMobile = width < 768;
+    const particleCount = isNarrowMobile ? 28 : Math.min(Math.floor((width * height) / 18000), 55);
     const particles = Array.from({ length: particleCount }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      z: Math.random() * 3 + 1,
-      vx: (Math.random() - 0.5) * 0.7,
-      vy: (Math.random() - 0.5) * 0.7,
-      radius: Math.random() * 2 + 1,
-      baseColor: Math.random() > 0.4 ? "rgba(195, 228, 29, " : "rgba(255, 255, 255, ",
+      z: Math.random() * 2.5 + 1,
+      vx: (Math.random() - 0.5) * 0.55,
+      vy: (Math.random() - 0.5) * 0.55,
+      radius: Math.random() * 1.8 + 1,
+      isLime: Math.random() > 0.4,
     }));
 
     const render = () => {
+      // 1. Interpolate 3D Logo Stage directly on DOM (zero React re-renders, zero lag)
+      const cur = currentTiltRef.current;
+      const tgt = targetTiltRef.current;
+      cur.x += (tgt.x - cur.x) * 0.16;
+      cur.y += (tgt.y - cur.y) * 0.16;
+      if (stageRef.current) {
+        stageRef.current.style.transform = `perspective(1000px) rotateX(${cur.x.toFixed(2)}deg) rotateY(${cur.y.toFixed(2)}deg)`;
+      }
+
+      // 2. Fast GPU-friendly canvas draw (no expensive shadowBlur passes)
       ctx.clearRect(0, 0, width, height);
       const isSpeedWarp = isWarpingRef.current;
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        
+
         if (isSpeedWarp) {
           const centerX = width / 2;
           const centerY = height / 2;
           const angle = Math.atan2(p.y - centerY, p.x - centerX);
-          p.x += Math.cos(angle) * 28;
-          p.y += Math.sin(angle) * 28;
-          p.radius *= 1.05;
+          p.x += Math.cos(angle) * 26;
+          p.y += Math.sin(angle) * 26;
+          p.radius *= 1.04;
         } else {
-          p.x += p.vx * p.z * 0.5;
-          p.y += p.vy * p.z * 0.5;
+          p.x += p.vx * p.z * 0.45;
+          p.y += p.vy * p.z * 0.45;
         }
 
         if (p.x < 0) p.x = width;
@@ -138,12 +149,12 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
         if (p.y < 0) p.y = height;
         if (p.y > height) p.y = 0;
 
-        const alpha = 0.35 * (p.z / 3);
+        const alpha = isSpeedWarp ? 0.85 : 0.38 * (p.z / 3.5);
+        ctx.fillStyle = p.isLime
+          ? `rgba(195, 228, 29, ${alpha.toFixed(2)})`
+          : `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, isSpeedWarp ? p.radius * 2 : p.radius * (p.z / 2), 0, Math.PI * 2);
-        ctx.fillStyle = `${p.baseColor}${isSpeedWarp ? 0.9 : alpha})`;
-        ctx.shadowBlur = isSpeedWarp ? 25 : 10;
-        ctx.shadowColor = "#C3E41D";
+        ctx.arc(p.x, p.y, isSpeedWarp ? p.radius * 1.8 : p.radius * (p.z / 2), 0, Math.PI * 2);
         ctx.fill();
 
         if (!isSpeedWarp) {
@@ -151,13 +162,14 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
             const p2 = particles[j];
             const dx = p.x - p2.x;
             const dy = p.y - p2.y;
-            const dist = Math.sqrt(dx * dx + dy * dy);
+            const distSq = dx * dx + dy * dy;
 
-            if (dist < 110) {
+            if (distSq < 11000) {
+              const dist = Math.sqrt(distSq);
               ctx.beginPath();
               ctx.moveTo(p.x, p.y);
               ctx.lineTo(p2.x, p2.y);
-              ctx.strokeStyle = `rgba(195, 228, 29, ${0.15 * (1 - dist / 110)})`;
+              ctx.strokeStyle = `rgba(195, 228, 29, ${(0.14 * (1 - dist / 105)).toFixed(2)})`;
               ctx.lineWidth = 0.8;
               ctx.stroke();
             }
@@ -168,7 +180,7 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
       animationFrameId = requestAnimationFrame(render);
     };
 
-    render();
+    animationFrameId = requestAnimationFrame(render);
 
     return () => {
       cancelAnimationFrame(animationFrameId);
@@ -179,10 +191,12 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
   return (
     <div
       ref={containerRef}
-      onMouseMove={handleMouseMove}
-      onTouchMove={handleTouchMove}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerLeave}
+      onPointerCancel={handlePointerLeave}
+      onMouseLeave={handlePointerLeave}
       onClick={handleClick}
-      className={`fixed inset-0 z-[9999] bg-[#050608] text-white flex flex-col items-center justify-between p-6 sm:p-12 overflow-hidden select-none cursor-crosshair transition-opacity duration-200 ${
+      className={`fixed inset-0 w-full h-[100dvh] z-[9999] bg-[#050608] text-white flex flex-col items-center justify-between p-5 sm:p-10 overflow-hidden overscroll-none touch-none select-none cursor-crosshair transition-opacity duration-200 ${
         isWarping ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
       style={{ perspective: "1200px" }}
@@ -193,22 +207,28 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
         className="absolute inset-0 w-full h-full pointer-events-none z-0"
       />
 
-      {/* Atmospheric Radial Gradients */}
+      {/* Atmospheric Radial Glow (GPU friendly, avoids heavy blur radius lag on mobile) */}
       <div
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-gradient-to-tr from-[#C3E41D]/15 via-emerald-600/5 to-transparent rounded-full blur-[140px] pointer-events-none"
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(circle at 50% 48%, rgba(195, 228, 29, 0.14) 0%, rgba(16, 185, 129, 0.04) 35%, transparent 65%)",
+        }}
       />
 
       {/* Ripple Shockwaves on user click */}
       {ripples.map((ripple) => (
         <span
           key={ripple.id}
+          aria-hidden="true"
           className="absolute rounded-full pointer-events-none border border-[#C3E41D]/60 animate-ping z-10"
           style={{
             left: ripple.x - 30,
             top: ripple.y - 30,
             width: 60,
             height: 60,
-            animationDuration: "1s",
+            animationDuration: "0.9s",
           }}
         />
       ))}
@@ -230,78 +250,84 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
         </div>
       </div>
 
-      {/* Central 3D Floating Stage */}
+      {/* Central 3D Floating Stage (Driven directly via RAF on stageRef for zero-lag spinning) */}
       <div
-        className="relative my-auto z-20 flex flex-col items-center justify-center transition-transform duration-150 ease-out"
+        ref={stageRef}
+        className="relative my-auto z-20 flex flex-col items-center justify-center will-change-transform"
         style={{
-          transform: `perspective(1000px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) scale3d(1, 1, 1)`,
+          transform: "perspective(1000px) rotateX(0deg) rotateY(0deg)",
           transformStyle: "preserve-3d",
         }}
       >
-        {/* Holographic Concentric Rings */}
-        <div
-          className="absolute w-[280px] h-[280px] sm:w-[380px] sm:h-[380px] rounded-full border border-[#C3E41D]/20 animate-spin pointer-events-none"
-          style={{ animationDuration: "25s" }}
-        />
-        <div
-          className="absolute w-[320px] h-[320px] sm:w-[440px] sm:h-[440px] rounded-full border border-dashed border-white/10 animate-spin pointer-events-none"
-          style={{ animationDuration: "40s", animationDirection: "reverse" }}
-        />
+        {/* Emblem Center Wrapper — Locks Concentric Rings strictly to the 3D Emblem Center */}
+        <div className="relative flex items-center justify-center" style={{ transformStyle: "preserve-3d" }}>
+          {/* Holographic Concentric Rings */}
+          <div
+            aria-hidden="true"
+            className="absolute w-[210px] h-[210px] sm:w-[320px] sm:h-[320px] rounded-full border border-[#C3E41D]/20 animate-spin pointer-events-none"
+            style={{ animationDuration: "25s" }}
+          />
+          <div
+            aria-hidden="true"
+            className="absolute w-[246px] h-[246px] sm:w-[376px] sm:h-[376px] rounded-full border border-dashed border-white/12 animate-spin pointer-events-none"
+            style={{ animationDuration: "40s", animationDirection: "reverse" }}
+          />
 
-        {/* 3D Glass Emblem Card */}
-        <div
-          className="relative w-44 h-44 sm:w-56 sm:h-56 rounded-3xl bg-zinc-950/85 border border-[#C3E41D]/40 backdrop-blur-2xl p-6 sm:p-8 flex flex-col items-center justify-center shadow-2xl shadow-[#C3E41D]/20 group transition-all duration-300"
-          style={{
-            transform: "translateZ(60px)",
-            boxShadow: `0 25px 50px -12px rgba(0,0,0,0.8), 0 0 35px rgba(195, 228, 29, ${0.15 + progress / 400})`,
-          }}
-        >
-          {/* Subtle Corner Markers */}
-          <div className="absolute top-2 left-2 w-2.5 h-2.5 border-t-2 border-l-2 border-[#C3E41D]" />
-          <div className="absolute top-2 right-2 w-2.5 h-2.5 border-t-2 border-r-2 border-[#C3E41D]" />
-          <div className="absolute bottom-2 left-2 w-2.5 h-2.5 border-b-2 border-l-2 border-[#C3E41D]" />
-          <div className="absolute bottom-2 right-2 w-2.5 h-2.5 border-b-2 border-r-2 border-[#C3E41D]" />
+          {/* 3D Emblem Card (Crisp GPU opacity instead of heavy backdrop-blur during 3D rotation) */}
+          <div
+            className="relative w-36 h-36 sm:w-52 sm:h-52 rounded-3xl bg-zinc-950/95 border border-[#C3E41D]/40 p-5 sm:p-7 flex flex-col items-center justify-center shadow-2xl group"
+            style={{
+              transform: "translateZ(50px)",
+              boxShadow: `0 25px 50px -12px rgba(0,0,0,0.85), 0 0 32px rgba(195, 228, 29, ${(0.14 + progress / 450).toFixed(2)})`,
+            }}
+          >
+            {/* Subtle Corner Markers */}
+            <div className="absolute top-2.5 left-2.5 w-2.5 h-2.5 border-t-2 border-l-2 border-[#C3E41D]" />
+            <div className="absolute top-2.5 right-2.5 w-2.5 h-2.5 border-t-2 border-r-2 border-[#C3E41D]" />
+            <div className="absolute bottom-2.5 left-2.5 w-2.5 h-2.5 border-b-2 border-l-2 border-[#C3E41D]" />
+            <div className="absolute bottom-2.5 right-2.5 w-2.5 h-2.5 border-b-2 border-r-2 border-[#C3E41D]" />
 
-          {/* Glowing Monogram */}
-          <div className="relative w-24 h-24 sm:w-32 sm:h-32 flex items-center justify-center">
-            <img
-              src="/monogram.png"
-              alt="KalaKriti 3D Monogram"
-              className="w-full h-full object-contain filter drop-shadow-[0_0_20px_rgba(195,228,29,0.5)] transition-transform duration-300 group-hover:scale-110"
-            />
+            {/* Glowing Monogram */}
+            <div className="relative w-20 h-20 sm:w-28 sm:h-28 flex items-center justify-center">
+              <img
+                src="/monogram.png"
+                alt="KalaKriti 3D Monogram"
+                className="w-full h-full object-contain filter drop-shadow-[0_0_16px_rgba(195,228,29,0.45)] transition-transform duration-300 group-hover:scale-110"
+              />
+            </div>
+
+            <span className="text-[10px] font-mono tracking-widest text-[#C3E41D] mt-1.5 sm:mt-2 font-bold uppercase">
+              कलाकृति
+            </span>
           </div>
-
-          <span className="text-[10px] font-mono tracking-widest text-[#C3E41D] mt-2 font-bold uppercase">
-            कलाकृति
-          </span>
         </div>
 
-        {/* 3D Brand Typography Shadow */}
+        {/* 3D Brand Typography */}
         <div
-          className="mt-6 text-center"
-          style={{ transform: "translateZ(40px)" }}
+          className="mt-8 sm:mt-11 text-center"
+          style={{ transform: "translateZ(35px)" }}
         >
-          <div className="text-xl sm:text-2xl font-mono font-black tracking-widest uppercase">
+          <div className="text-lg sm:text-2xl font-mono font-black tracking-widest uppercase">
             KALA<span className="text-[#C3E41D]">KRITI</span>
           </div>
-          <div className="text-[11px] font-mono tracking-widest text-neutral-400 mt-1 uppercase">
+          <div className="text-[10px] sm:text-[11px] font-mono tracking-widest text-neutral-400 mt-1 uppercase">
             Film Making • Advertising • Designing
           </div>
         </div>
 
         {/* Interactive Hint */}
         <div
-          className="mt-3 text-[10px] font-mono text-neutral-500 uppercase tracking-widest flex items-center gap-1.5"
+          className="mt-2 text-[10px] font-mono text-neutral-500 uppercase tracking-widest flex items-center gap-1.5 text-center"
           style={{ transform: "translateZ(20px)" }}
         >
-          <Sparkles className="w-3 h-3 text-[#C3E41D]" />
-          <span>Move cursor or tilt screen to interact</span>
+          <Sparkles className="w-3 h-3 text-[#C3E41D] flex-shrink-0" aria-hidden="true" />
+          <span>Swipe or drag to spin 3D emblem</span>
         </div>
       </div>
 
       {/* Bottom Loading Dashboard */}
       <div
-        className={`w-full max-w-xl z-20 flex flex-col items-center gap-4 transition-all duration-300 ${
+        className={`w-full max-w-xl z-20 flex flex-col items-center gap-3 sm:gap-4 transition-all duration-300 ${
           isWarping ? "opacity-0 translate-y-6" : "opacity-100 translate-y-0"
         }`}
       >
@@ -311,12 +337,12 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
             <span className="w-1.5 h-1.5 rounded-full bg-[#C3E41D]" />
             {statusText}
           </span>
-          <span className="text-2xl sm:text-3xl font-black text-[#C3E41D]">
+          <span className="text-2xl sm:text-3xl font-black text-[#C3E41D] tabular-nums">
             {progress}%
           </span>
         </div>
 
-        {/* Glowing 3D Progress Track */}
+        {/* Glowing Progress Track */}
         <div className="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden p-0.5 border border-zinc-800 relative">
           <div
             className="h-full bg-gradient-to-r from-emerald-500 via-[#C3E41D] to-[#d8f830] rounded-full transition-all duration-100 ease-out shadow-[0_0_15px_#C3E41D]"
@@ -329,11 +355,11 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
           <button
             type="button"
             onClick={handleEnter}
-            className="group relative mt-3 px-9 py-4 rounded-full bg-[#C3E41D] text-black font-mono font-black text-xs sm:text-sm tracking-widest uppercase flex items-center gap-3 shadow-[0_0_30px_rgba(195,228,29,0.5)] hover:scale-105 active:scale-95 transition-all cursor-pointer overflow-hidden animate-in fade-in zoom-in-95"
+            className="group relative mt-1 sm:mt-2 px-8 sm:px-9 py-3.5 sm:py-4 rounded-full bg-[#C3E41D] text-black font-mono font-black text-xs sm:text-sm tracking-widest uppercase flex items-center gap-3 shadow-[0_0_30px_rgba(195,228,29,0.5)] hover:scale-105 active:scale-95 transition-all cursor-pointer overflow-hidden animate-in fade-in zoom-in-95"
           >
-            <Zap className="w-4 h-4 fill-black text-black" />
+            <Zap className="w-4 h-4 fill-black text-black" aria-hidden="true" />
             <span>ENTER EXPERIENCE</span>
-            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
           </button>
         ) : (
           <div className="text-[11px] font-mono text-neutral-500 tracking-wider">
@@ -342,8 +368,8 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
         )}
 
         {/* Hindi Motto */}
-        <div className="text-[11px] font-hindi text-[#C3E41D]/80 font-medium tracking-wide text-center">
-          " हर BRAND की एक पहचान होती है, उसे सही तरह दिखाना ज़रूरी है। "
+        <div className="text-[10px] sm:text-[11px] font-hindi text-[#C3E41D]/80 font-medium tracking-wide text-center">
+          &quot; हर BRAND की एक पहचान होती है, उसे सही तरह दिखाना ज़रूरी है। &quot;
         </div>
       </div>
     </div>
