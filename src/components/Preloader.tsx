@@ -296,7 +296,7 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
               />
             </div>
 
-            <span className="text-[10px] font-mono tracking-widest text-[#C3E41D] mt-1.5 sm:mt-2 font-bold uppercase">
+            <span className="text-xs font-hindi text-[#C3E41D] mt-1.5 sm:mt-2 font-bold">
               कलाकृति
             </span>
           </div>

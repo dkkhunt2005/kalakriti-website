@@ -19,7 +19,7 @@ import { ScrollReveal } from "./ScrollReveal";
 import { MagneticButton } from "./MagneticButton";
 import { SpotlightCard } from "./SpotlightCard";
 import { ScrambleText } from "./ScrambleText";
-import MorphSlider, { type MorphSlideItem } from "./MorphSlider";
+import { CinemaSlideViewer, type SlideItem } from "./CinemaSlideViewer";
 
 interface PortfolioItem {
   id: number;
@@ -29,7 +29,7 @@ interface PortfolioItem {
   client: string;
   tag: string;
   image: string;
-  slides?: MorphSlideItem[];
+  slides?: SlideItem[];
   videoUrl?: string;
   duration?: string;
   aspect: "tall" | "wide" | "reel" | "film";
@@ -48,8 +48,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ isDark }) => {
   const [selectedItem, setSelectedItem] = useState<PortfolioItem | null>(null);
   const [showreelIndex, setShowreelIndex] = useState(0);
   const [showAllPhotos, setShowAllPhotos] = useState(false);
-  const [modalViewMode, setModalViewMode] = useState<"morph" | "zoom">("morph");
-  const [modalStartSlide, setModalStartSlide] = useState(0);
+  const [modalViewMode, setModalViewMode] = useState<"slide" | "zoom">("slide");
   const [modalSlideIndex, setModalSlideIndex] = useState(0);
   const [zoomScale, setZoomScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -72,9 +71,8 @@ export const Portfolio: React.FC<PortfolioProps> = ({ isDark }) => {
 
   const openLightbox = (item: PortfolioItem, initialSlide = 0) => {
     setSelectedItem(item);
-    setModalStartSlide(initialSlide);
     setModalSlideIndex(initialSlide);
-    setModalViewMode("morph");
+    setModalViewMode("slide");
     setZoomScale(1);
     setPan({ x: 0, y: 0 });
     setShowDetails(false);
@@ -85,9 +83,8 @@ export const Portfolio: React.FC<PortfolioProps> = ({ isDark }) => {
       videoRef.current.pause();
     }
     setSelectedItem(null);
-    setModalStartSlide(0);
     setModalSlideIndex(0);
-    setModalViewMode("morph");
+    setModalViewMode("slide");
     setZoomScale(1);
     setPan({ x: 0, y: 0 });
     setShowDetails(false);
@@ -339,7 +336,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ isDark }) => {
   }, [activeTab, showAllPhotos, photoItems]);
   const activeShowreel = filmItems[showreelIndex] ?? filmItems[0] ?? null;
 
-  const activeModalSlides: MorphSlideItem[] = useMemo(() => {
+  const activeModalSlides: SlideItem[] = useMemo(() => {
     if (!selectedItem || selectedItem.mediaType !== "image") return [];
     return selectedItem.slides && selectedItem.slides.length > 0
       ? selectedItem.slides
@@ -361,45 +358,44 @@ export const Portfolio: React.FC<PortfolioProps> = ({ isDark }) => {
     const nextIdx = (selectedIndex + direction + filteredItems.length) % filteredItems.length;
     const nextItem = filteredItems[nextIdx];
     setSelectedItem(nextItem);
-    setModalStartSlide(0);
     setModalSlideIndex(0);
-    setModalViewMode("morph");
+    setModalViewMode("slide");
     setZoomScale(1);
     setPan({ x: 0, y: 0 });
   };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!selectedItem) return;
+      if (!selectedItem || e.defaultPrevented) return;
       if (e.key === "Escape") {
         setSelectedItem(null);
-        setModalStartSlide(0);
         setModalSlideIndex(0);
-        setModalViewMode("morph");
+        setModalViewMode("slide");
         setZoomScale(1);
         setPan({ x: 0, y: 0 });
       } else if (e.key === "ArrowRight") {
-        if (
-          e.target instanceof HTMLElement &&
-          e.target.closest(".morph-slider-stage")
-        ) {
+        if (selectedItem.mediaType === "image" && activeModalSlides.length > 1) {
+          setModalSlideIndex((prev) => (prev + 1) % activeModalSlides.length);
+          setZoomScale(1);
+          setPan({ x: 0, y: 0 });
           return;
         }
         const idx = filteredItems.findIndex((item) => item.id === selectedItem.id);
         if (idx !== -1 && filteredItems.length > 1) {
           const nextItem = filteredItems[(idx + 1) % filteredItems.length];
           setSelectedItem(nextItem);
-          setModalStartSlide(0);
           setModalSlideIndex(0);
-          setModalViewMode("morph");
+          setModalViewMode("slide");
           setZoomScale(1);
           setPan({ x: 0, y: 0 });
         }
       } else if (e.key === "ArrowLeft") {
-        if (
-          e.target instanceof HTMLElement &&
-          e.target.closest(".morph-slider-stage")
-        ) {
+        if (selectedItem.mediaType === "image" && activeModalSlides.length > 1) {
+          setModalSlideIndex(
+            (prev) => (prev - 1 + activeModalSlides.length) % activeModalSlides.length
+          );
+          setZoomScale(1);
+          setPan({ x: 0, y: 0 });
           return;
         }
         const idx = filteredItems.findIndex((item) => item.id === selectedItem.id);
@@ -407,9 +403,8 @@ export const Portfolio: React.FC<PortfolioProps> = ({ isDark }) => {
           const nextItem =
             filteredItems[(idx - 1 + filteredItems.length) % filteredItems.length];
           setSelectedItem(nextItem);
-          setModalStartSlide(0);
           setModalSlideIndex(0);
-          setModalViewMode("morph");
+          setModalViewMode("slide");
           setZoomScale(1);
           setPan({ x: 0, y: 0 });
         }
@@ -442,7 +437,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ isDark }) => {
       document.body.style.overflow = "unset";
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [selectedItem, filteredItems, modalViewMode]);
+  }, [selectedItem, filteredItems, modalViewMode, activeModalSlides.length]);
 
   const getTouchDistance = (touches: React.TouchList) => {
     const dx = touches[0].clientX - touches[1].clientX;
@@ -1161,7 +1156,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ isDark }) => {
                 </div>
 
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 flex-wrap justify-end">
-                  {selectedItem.mediaType === "image" && modalViewMode === "morph" && (
+                  {selectedItem.mediaType === "image" && modalViewMode === "slide" && (
                     <button
                       type="button"
                       onClick={() => {
@@ -1182,15 +1177,14 @@ export const Portfolio: React.FC<PortfolioProps> = ({ isDark }) => {
                       <button
                         type="button"
                         onClick={() => {
-                          setModalStartSlide(modalSlideIndex);
-                          setModalViewMode("morph");
+                          setModalViewMode("slide");
                           setZoomScale(1);
                           setPan({ x: 0, y: 0 });
                         }}
                         className="px-3 py-2 rounded-full border border-[#C3E41D]/60 bg-[#C3E41D]/15 text-[#C3E41D] hover:bg-[#C3E41D] hover:text-black text-xs font-mono font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Layers className="w-3.5 h-3.5" />
-                        <span>Morph Slides</span>
+                        <span>Back to Slides</span>
                       </button>
 
                       <button
@@ -1317,29 +1311,18 @@ export const Portfolio: React.FC<PortfolioProps> = ({ isDark }) => {
                       className="w-full h-full object-contain bg-black"
                     />
                   </div>
-                ) : modalViewMode === "morph" ? (
+                ) : modalViewMode === "slide" ? (
                   <div
                     onClick={(e) => e.stopPropagation()}
                     className="w-full max-w-4xl flex flex-col items-center gap-3 animate-in zoom-in-95 duration-200"
                   >
-                    {/* Main WebGL MorphSlider Stage (Full-frame contain + zero idle blur, Melt transition only) */}
+                    {/* Main High-Clarity GSAP Cinema Depth Slide Stage */}
                     <div className="relative w-full max-w-3xl h-[56vh] sm:h-[66vh] rounded-2xl overflow-hidden border border-zinc-800/80 shadow-[0_0_80px_rgba(0,0,0,0.9)] bg-zinc-950">
-                      <MorphSlider
+                      <CinemaSlideViewer
                         key={selectedItem.id}
                         items={activeModalSlides}
-                        startIndex={modalStartSlide}
-                        targetIndex={modalSlideIndex}
+                        activeIndex={modalSlideIndex}
                         onIndexChange={setModalSlideIndex}
-                        transition="melt"
-                        intensity={0.55}
-                        aberration={0.3}
-                        drift={0}
-                        fit="contain"
-                        vignette={false}
-                        showCaptions={false}
-                        showIndicators={false}
-                        autoplay={false}
-                        radius={16}
                       />
                     </div>
 
@@ -1440,8 +1423,8 @@ export const Portfolio: React.FC<PortfolioProps> = ({ isDark }) => {
                 <p className="text-xs font-mono text-neutral-400 text-center sm:text-left">
                   {selectedItem.mediaType === "video"
                     ? "Cinema Player Active • Use ← / → arrows to switch films • Esc to close"
-                    : modalViewMode === "morph"
-                    ? "Swipe photo or tap thumbnails below • Tap zoom icon to inspect closely"
+                    : modalViewMode === "slide"
+                    ? "Swipe photo, use ← / → arrows, or tap thumbnails below • Tap Zoom icon to inspect closely"
                     : zoomScale > 1
                     ? "Drag photo to pan • Click to reset 1x"
                     : "Click photo to magnify 2x • Use + / - keys or return to Slides"}

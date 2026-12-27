@@ -225,8 +225,8 @@ export const Hero: React.FC<HeroProps> = ({ isDark }) => {
               top: "var(--ly)",
               transform: "translate3d(-50%, -50%, 0)",
               background: isDark
-                ? "radial-gradient(circle, rgba(195,228,29,0.22) 0%, rgba(195,228,29,0.06) 45%, transparent 72%)"
-                : "radial-gradient(circle, rgba(77,114,0,0.16) 0%, rgba(77,114,0,0.04) 45%, transparent 72%)",
+                ? "radial-gradient(circle, rgba(195,228,29,0.11) 0%, rgba(195,228,29,0.03) 45%, transparent 72%)"
+                : "radial-gradient(circle, rgba(77,114,0,0.09) 0%, rgba(77,114,0,0.02) 45%, transparent 72%)",
             }}
           />
 
@@ -248,8 +248,8 @@ export const Hero: React.FC<HeroProps> = ({ isDark }) => {
               style={{
                 color: isDark ? "#C3E41D" : "#4d7200",
                 textShadow: isDark
-                  ? "0 0 50px rgba(195, 228, 29, 0.25)"
-                  : "0 4px 24px rgba(77, 114, 0, 0.16)",
+                  ? "0 4px 22px rgba(5, 6, 8, 0.85), 0 0 14px rgba(195, 228, 29, 0.14)"
+                  : "0 2px 16px rgba(251, 251, 251, 0.9), 0 2px 12px rgba(77, 114, 0, 0.12)",
                 WebkitMaskImage: irisActive
                   ? "radial-gradient(circle 185px at var(--lx) var(--ly), rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.45) 52%, #000 88%)"
                   : undefined,
@@ -275,19 +275,6 @@ export const Hero: React.FC<HeroProps> = ({ isDark }) => {
                   : "radial-gradient(circle 0px at 50% 50%, #000 0%, transparent 100%)",
               }}
             >
-              {/* Soft Devanagari Calligraphy Whisper inside Light Halo */}
-              <div
-                className={`absolute inset-0 flex items-center justify-center font-hindi text-6xl md:text-8xl font-bold tracking-widest pointer-events-none ${
-                  isDark ? "text-[#C3E41D]/20" : "text-[#4d7200]/20"
-                }`}
-                style={{
-                  transform:
-                    "translate3d(calc(var(--px) * -10px), calc(var(--py) * -10px), 0)",
-                }}
-              >
-                कलाकृति
-              </div>
-
               {/* Chromatic Cyan Prism Shift */}
               <div
                 className="absolute inset-0 flex items-center justify-center"
@@ -327,13 +314,6 @@ export const Hero: React.FC<HeroProps> = ({ isDark }) => {
                 mobileScanActive ? "opacity-100" : "opacity-0"
               }`}
             >
-              <div
-                className={`absolute inset-0 flex items-center justify-center font-hindi text-4xl font-bold tracking-widest ${
-                  isDark ? "text-[#C3E41D]/20" : "text-[#4d7200]/20"
-                }`}
-              >
-                कलाकृति
-              </div>
               <span
                 className={`${displayWordClass} ${
                   isDark ? "hero-wireframe-dark" : "hero-wireframe-light"
@@ -361,8 +341,8 @@ export const Hero: React.FC<HeroProps> = ({ isDark }) => {
             <div
               className={`w-full h-full rounded-full border animate-spin ${
                 isDark
-                  ? "border-[#C3E41D]/45 shadow-[0_0_40px_rgba(195,228,29,0.18)]"
-                  : "border-[#4d7200]/45 shadow-[0_0_30px_rgba(77,114,0,0.15)]"
+                  ? "border-[#C3E41D]/35 shadow-[0_0_18px_rgba(195,228,29,0.09)]"
+                  : "border-[#4d7200]/35 shadow-[0_0_16px_rgba(77,114,0,0.08)]"
               }`}
               style={{ animationDuration: "20s", borderStyle: "dashed" }}
             />
@@ -380,10 +360,10 @@ export const Hero: React.FC<HeroProps> = ({ isDark }) => {
           }`}
         >
           <span className="hidden md:inline">
-            {irisActive ? "Anamorphic X-Ray Active • कलाकृति" : "Hover letters to engage optical lens"}
+            {irisActive ? "Anamorphic X-Ray Active" : "Hover letters to engage optical lens"}
           </span>
           <span className="md:hidden">
-            {mobileScanActive ? "X-Ray Blueprint Active • कलाकृति" : "Tap letters for X-Ray reveal"}
+            {mobileScanActive ? "X-Ray Blueprint Active" : "Tap letters for X-Ray reveal"}
           </span>
         </div>
       </div>

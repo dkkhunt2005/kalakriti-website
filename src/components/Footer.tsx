@@ -157,9 +157,9 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
 
             <div className="space-y-3">
-              {/* Khushal Varu Direct Phone */}
+              {/* Studio Direct Phone */}
               <a
-                href="tel:+917359602533"
+                href="tel:+919687478839"
                 className={`flex items-center gap-3.5 p-3.5 rounded-2xl border transition-colors focus-visible:outline-none focus-visible:ring-2 ${
                   isDark
                     ? "bg-[#0a0c12] border-zinc-800/90 hover:border-[#C3E41D]/50 focus-visible:ring-[#C3E41D]"
@@ -176,8 +176,8 @@ export const Footer: React.FC<FooterProps> = ({
                   <Phone className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs sm:text-sm font-mono font-bold">+91 73 59 60 25 33</div>
-                  <div className="text-[11px] text-neutral-500">Khushal Varu • Visual Lead</div>
+                  <div className="text-xs sm:text-sm font-mono font-bold">+91 96 87 47 88 39</div>
+                  <div className="text-[11px] text-neutral-500">Direct Call • Prince Khunt</div>
                 </div>
               </a>
 

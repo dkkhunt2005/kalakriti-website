@@ -275,19 +275,9 @@ export const Contact: React.FC<ContactProps> = ({
                         >
                           +91 96 87 47 88 39
                         </a>
-                        <span className="text-neutral-500" aria-hidden="true">/</span>
-                        <a
-                          href="tel:+917359602533"
-                          aria-label="Call Khushal Varu on +91 73596 02533"
-                          className={`hover:underline focus-visible:outline-none focus-visible:ring-2 rounded ${
-                            isDark ? "focus-visible:ring-[#C3E41D]" : "focus-visible:ring-[#4d7200]"
-                          }`}
-                        >
-                          +91 73 59 60 25 33
-                        </a>
                       </div>
                       <div className={`text-xs mt-1 ${isDark ? "text-neutral-400" : "text-neutral-600"}`}>
-                        Prince Khunt &amp; Khushal Varu • Mon – Sat, 10:00 AM – 7:00 PM IST
+                        Prince Khunt • Mon – Sat, 10:00 AM – 7:00 PM IST
                       </div>
                     </div>
                   </div>
