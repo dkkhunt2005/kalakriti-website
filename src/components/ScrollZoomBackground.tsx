@@ -4,9 +4,56 @@ interface ScrollZoomBackgroundProps {
   isDark: boolean;
 }
 
+type VideoPresetKey = "real" | "matteGreen";
+
+// Active preset: "real" shows client video in true original colors.
+// Previous matte-green preset is preserved cleanly in HERO_VIDEO_PRESETS.matteGreen ("side me").
+const ACTIVE_VIDEO_PRESET: VideoPresetKey = "real";
+
+const HERO_VIDEO_PRESETS = {
+  real: {
+    containerClass: "hero-video-mask relative w-[124%] sm:w-full h-[54vh] sm:h-full flex-shrink-0 overflow-hidden flex items-center justify-center",
+    videoClass: "w-full h-full object-cover object-center transition-all duration-500",
+    darkStyle: {
+      opacity: 1,
+      filter: "none",
+    },
+    lightStyle: {
+      opacity: 0.92,
+      filter: "grayscale(1) invert(1) contrast(1.75) brightness(1.1)",
+      mixBlendMode: "multiply" as const,
+    },
+    darkVignette:
+      "radial-gradient(ellipse at 50% 50%, transparent 65%, rgba(5, 6, 8, 0.42) 100%)",
+    lightVignette:
+      "radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(251, 251, 251, 0.55) 84%, #fbfbfb 100%)",
+  },
+  matteGreen: {
+    containerClass: "hero-video-mask relative w-[132%] sm:w-full h-[56vh] sm:h-full flex-shrink-0 overflow-hidden flex items-center justify-center",
+    videoClass:
+      "w-full h-full object-cover object-center scale-[1.12] translate-y-[9%] sm:scale-[1.22] sm:translate-y-[11%] transition-all duration-500",
+    darkStyle: {
+      // Matte cinema finish: visible dusty swirls & water ripples without harsh neon glare
+      opacity: 0.62,
+      filter:
+        "grayscale(0.9) sepia(1) hue-rotate(38deg) saturate(1.75) contrast(1.14) brightness(0.56)",
+    },
+    lightStyle: {
+      opacity: 0.2,
+      filter:
+        "invert(1) grayscale(0.86) sepia(0.85) hue-rotate(38deg) saturate(1.45) contrast(1.04)",
+    },
+    darkVignette:
+      "radial-gradient(ellipse at 50% 50%, transparent 18%, rgba(5, 6, 8, 0.55) 72%, #050608 100%)",
+    lightVignette:
+      "radial-gradient(ellipse at 50% 50%, transparent 18%, rgba(251, 251, 251, 0.72) 72%, #fbfbfb 100%)",
+  },
+} as const;
+
 export const ScrollZoomBackground: React.FC<ScrollZoomBackgroundProps> = ({ isDark }) => {
   const stageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const preset = HERO_VIDEO_PRESETS[ACTIVE_VIDEO_PRESET];
 
   useEffect(() => {
     const prefersReduced =
@@ -79,13 +126,16 @@ export const ScrollZoomBackground: React.FC<ScrollZoomBackgroundProps> = ({ isDa
         }}
       />
 
-      {/* Strictly Centered Matte Cinema Video Stage (Mobile proportioned + Desktop horizon centered on 50vh) */}
+      {/* Strictly Centered Cinema Video Stage */}
       <div
         ref={stageRef}
         className="absolute inset-0 will-change-transform transition-opacity duration-300 flex items-center justify-center"
         style={{ transform: "translate3d(0, 0, 0) scale(1)" }}
       >
-        <div className="hero-video-mask relative w-[132%] sm:w-full h-[56vh] sm:h-full flex-shrink-0 overflow-hidden flex items-center justify-center">
+        <div
+          className={preset.containerClass}
+          style={isDark ? undefined : { backgroundColor: "#fbfbfb" }}
+        >
           <video
             ref={videoRef}
             src="/videos/hero-bg.mp4"
@@ -95,22 +145,8 @@ export const ScrollZoomBackground: React.FC<ScrollZoomBackgroundProps> = ({ isDa
             muted
             playsInline
             preload="auto"
-            // Shift downward so the focal क emblem sits right at exact 50vh behind KALAKRITI on both mobile & PC
-            className="w-full h-full object-cover object-center scale-[1.12] translate-y-[9%] sm:scale-[1.22] sm:translate-y-[11%] transition-all duration-500"
-            style={
-              isDark
-                ? {
-                    // Matte cinema finish: visible dusty swirls & water ripples without harsh neon glare
-                    opacity: 0.62,
-                    filter:
-                      "grayscale(0.9) sepia(1) hue-rotate(38deg) saturate(1.75) contrast(1.14) brightness(0.56)",
-                  }
-                : {
-                    opacity: 0.2,
-                    filter:
-                      "invert(1) grayscale(0.86) sepia(0.85) hue-rotate(38deg) saturate(1.45) contrast(1.04)",
-                  }
-            }
+            className={preset.videoClass}
+            style={isDark ? preset.darkStyle : preset.lightStyle}
           />
         </div>
       </div>
@@ -119,9 +155,7 @@ export const ScrollZoomBackground: React.FC<ScrollZoomBackgroundProps> = ({ isDa
       <div
         className="absolute inset-0 pointer-events-none transition-colors duration-300"
         style={{
-          background: isDark
-            ? "radial-gradient(ellipse at 50% 50%, transparent 18%, rgba(5, 6, 8, 0.55) 72%, #050608 100%)"
-            : "radial-gradient(ellipse at 50% 50%, transparent 18%, rgba(251, 251, 251, 0.72) 72%, #fbfbfb 100%)",
+          background: isDark ? preset.darkVignette : preset.lightVignette,
         }}
       />
 
